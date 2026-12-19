@@ -6,10 +6,11 @@ Run:
     pip install "streamlit>=1.40"
     streamlit run app.py
 
-Cat memes come live from https://cataas.com (needs an internet connection).
+Animated cartoon cat illustrations are drawn directly in the app.
 """
 
 import random
+from html import escape
 import uuid
 import zlib
 from datetime import date, datetime, time, timedelta, timezone
@@ -59,6 +60,53 @@ h1.big {
     border-radius: 22px; border: 5px solid #fff;
     box-shadow: 0 8px 0 #2B22331a; margin: .4rem 0 1rem;
     max-width: 100%; height: auto;
+}
+
+.cartoon-cat-card {
+    --cat-fur: #2B2233;
+    --cat-light: #F7C8A8;
+    --cat-accent: #FF5C8A;
+    position: relative; width: min(100%, var(--cat-width)); margin: .5rem auto 1.1rem;
+    overflow: hidden; border: 4px solid #fff; border-radius: 26px;
+    background:
+        radial-gradient(circle at 18% 22%, #FFFFFFB8 0 3px, transparent 4px),
+        radial-gradient(circle at 84% 28%, #FFFFFFA8 0 4px, transparent 5px),
+        linear-gradient(145deg, #CDB4FF 0%, #FFE9A8 52%, #B8F2E6 100%);
+    box-shadow: 0 8px 0 #2B22331a;
+}
+.cartoon-cat-card.cat-lilac {
+    --cat-fur: #8C68C9; --cat-light: #E8DCFF; --cat-accent: #FF5C8A;
+}
+.cartoon-cat-card.cat-ginger {
+    --cat-fur: #D88143; --cat-light: #FFE1B8; --cat-accent: #B74368;
+}
+.cartoon-cat-card.cat-tuxedo {
+    --cat-fur: #2B2233; --cat-light: #FFF8EE; --cat-accent: #FF5C8A;
+}
+.cartoon-cat-card.cat-mint {
+    --cat-fur: #4C9A88; --cat-light: #D6FFF2; --cat-accent: #FF5C8A;
+}
+.cartoon-cat-art {
+    display: block; width: 100%; height: auto; max-height: 310px;
+}
+.cartoon-cat-bubble {
+    position: absolute; top: 10%; left: 5%; max-width: 46%; padding: .55rem .85rem;
+    border: 2px solid #2B2233; border-radius: 18px 18px 18px 5px;
+    background: #fff; color: #2B2233; font-weight: 600; line-height: 1.2;
+    box-shadow: 0 3px 0 #2B223322;
+}
+.cartoon-cat-body { transform-box: fill-box; transform-origin: center bottom; animation: cat-bounce 2.3s ease-in-out infinite; }
+.cartoon-cat-tail { transform-box: fill-box; transform-origin: 12% 80%; animation: cat-tail 1.1s ease-in-out infinite alternate; }
+.cartoon-cat-blink { animation: cat-blink 4.2s infinite; }
+.cartoon-cat-sparkle { transform-box: fill-box; transform-origin: center; animation: sparkle 2.4s ease-in-out infinite; }
+@keyframes cat-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes cat-tail { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
+@keyframes cat-blink { 0%, 45%, 49%, 100% { transform: scaleY(1); } 47% { transform: scaleY(.08); } }
+@keyframes sparkle { 0%, 100% { opacity: .55; transform: scale(.8) rotate(-8deg); } 50% { opacity: 1; transform: scale(1.12) rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .cartoon-cat-body, .cartoon-cat-tail, .cartoon-cat-blink, .cartoon-cat-sparkle {
+        animation: none;
+    }
 }
 
 /* buttons */
@@ -177,14 +225,45 @@ def go(n: int):
     ss.stage = n
 
 
-def meme(text: str, width: int = 520):
-    """Show a cat meme from cataas.com with the given caption."""
-    tag = zlib.crc32(text.encode()) % 9999
-    url = (
-        f"https://cataas.com/cat/says/{quote(text)}"
-        f"?fontSize=36&fontColor=white&width={width}&_={ss.seed}-{tag}"
+def cartoon_cat(text: str, width: int = 520):
+    """Render an animated, locally drawn cartoon cat with a speech bubble."""
+    palettes = ("cat-tuxedo", "cat-lilac", "cat-ginger", "cat-mint")
+    palette = palettes[zlib.crc32(text.encode()) % len(palettes)]
+    caption = escape(text)
+    st.markdown(
+        f"""
+<div class="cartoon-cat-card {palette}" style="--cat-width: {width}px" role="img"
+     aria-label="Animated cartoon cat saying: {caption}">
+  <div class="cartoon-cat-bubble">{caption}</div>
+  <svg class="cartoon-cat-art" viewBox="0 0 520 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M0 248 Q120 225 245 250 T520 242 V300 H0Z" fill="#ffffff70"/>
+    <g class="cartoon-cat-sparkle" fill="#fff">
+      <path d="M405 55l5 13 13 5-13 5-5 13-5-13-13-5 13-5z"/>
+      <path d="M105 126l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+    </g>
+    <g class="cartoon-cat-body">
+      <path class="cartoon-cat-tail" d="M343 220 Q426 238 411 174 Q405 145 380 160"
+            fill="none" stroke="var(--cat-fur)" stroke-width="23" stroke-linecap="round"/>
+      <ellipse cx="263" cy="220" rx="91" ry="57" fill="var(--cat-fur)"/>
+      <ellipse cx="269" cy="227" rx="47" ry="37" fill="var(--cat-light)"/>
+      <path d="M195 256q-3 18 21 18h29q12 0 9-13l-6-20m43 15q-3 18 20 18h27q12 0 8-13l-9-24"
+            fill="var(--cat-light)" stroke="var(--cat-fur)" stroke-width="7" stroke-linecap="round"/>
+      <path d="M202 127 195 66l52 34q21-8 43-2l46-39-1 67q18 22 13 54-7 58-78 58t-84-58q-4-30 16-53Z"
+            fill="var(--cat-fur)" stroke="#2B2233" stroke-width="7" stroke-linejoin="round"/>
+      <path d="m210 91 29 18-31 13zm107 0-28 20 30 10z" fill="var(--cat-light)"/>
+      <ellipse class="cartoon-cat-blink" cx="239" cy="150" rx="7" ry="11" fill="#2B2233"/>
+      <ellipse class="cartoon-cat-blink" cx="301" cy="150" rx="7" ry="11" fill="#2B2233"/>
+      <path d="m264 166 10 0-5 7z" fill="var(--cat-accent)"/>
+      <path d="M269 173q-8 12-17 2m17-2q8 12 17 2" fill="none" stroke="#2B2233" stroke-width="4" stroke-linecap="round"/>
+      <path d="m233 168-37-6m38 14-37 5m101-13 37-6m-38 14 37 5"
+            fill="none" stroke="var(--cat-light)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M247 108q22 15 44 0" fill="none" stroke="var(--cat-light)" stroke-width="8" stroke-linecap="round"/>
+    </g>
+  </svg>
+</div>
+""",
+        unsafe_allow_html=True,
     )
-    st.markdown(f"![{text}]({url})")
 
 
 def header(title: str, sub: str, step: int | None = None):
@@ -346,7 +425,7 @@ ZONES = ["Europe/Berlin", "Europe/London", "Europe/Paris", "Europe/Madrid", "Ame
 # ═════════════════════════ STAGE 0 — the ask ═════════════════════════
 if ss.stage == 0:
     header("Will you go on a date with me? 🥺", "(there is only one right answer)")
-    meme("will you go on a date with me?")
+    cartoon_cat("will you go on a date with me?")
 
     c1, c2 = st.columns(2)
     c1.button("Yes! 💖", type="primary", key="yes_btn", on_click=go, args=(1,), **STRETCH)
@@ -354,11 +433,11 @@ if ss.stage == 0:
 
     g1, g2, g3 = st.columns(3)
     with g1:
-        meme("i will share my tuna", 300)
+        cartoon_cat("i will share my tuna", 300)
     with g2:
-        meme("pls say yes", 300)
+        cartoon_cat("pls say yes", 300)
     with g3:
-        meme("i did my best", 300)
+        cartoon_cat("i did my best", 300)
 
     # The runaway "No" button. This script reaches into the parent page (same origin),
     # finds the No button, and makes it flee from the mouse / finger. Clicks never get through.
@@ -428,7 +507,7 @@ elif ss.stage == 1:
         st.balloons()
         ss.celebrated = True
     header("Yay!! 🎉 Which day?", "pick a day, hooman", 1)
-    meme("she said yes!!")
+    cartoon_cat("she said yes!!")
 
     today = date.today()
     default = ss.get("date") or today + timedelta(days=(5 - today.weekday()) % 7 or 7)
@@ -439,7 +518,7 @@ elif ss.stage == 1:
 # ═════════════════════════ STAGE 2 — time ═════════════════════════
 elif ss.stage == 2:
     header("What time? ⏰", "i nap at 3, just saying", 2)
-    meme("what time? i nap at 3")
+    cartoon_cat("what time? i nap at 3")
 
     choice = st.radio("Vibe", list(TIME_PRESETS), key="time_choice")
     preset = TIME_PRESETS[choice]
@@ -459,7 +538,7 @@ elif ss.stage == 2:
 # ═════════════════════════ STAGE 3 — activity ═════════════════════════
 elif ss.stage == 3:
     header("What shall we do? 🎡", "zoomies are not an option", 3)
-    meme("what shall we do?")
+    cartoon_cat("what shall we do?")
 
     if st.button("🎲 Surprise me"):
         st.session_state["activity_choice"] = random.choice(ACTIVITIES[:-1])
@@ -474,7 +553,7 @@ elif ss.stage == 3:
 # ═════════════════════════ STAGE 4 — restaurant ═════════════════════════
 elif ss.stage == 4:
     header("Where do we eat? 🍽️", "snacks. very important.", 4)
-    meme("snacks. important.")
+    cartoon_cat("snacks. important.")
 
     ss.cuisine = st.radio("Craving", CUISINES, key="cuisine_choice")
     ss.search_area = st.text_input(
@@ -516,7 +595,7 @@ elif ss.stage == 4:
 # ═════════════════════════ STAGE 5 — summary / send / save ═════════════════════════
 else:
     header("It's a date! 💘", "she said yes. i'm so happy.", 5)
-    meme("it's a date!")
+    cartoon_cat("it's a date!")
 
     c1, c2 = st.columns(2)
     partner = c1.text_input("Their name", placeholder="Your favourite human", key="partner_name").strip()
@@ -587,9 +666,9 @@ else:
 
     g1, g2 = st.columns(2)
     with g1:
-        meme("can't wait", 320)
+        cartoon_cat("can't wait", 320)
     with g2:
-        meme("purrfect", 320)
+        cartoon_cat("purrfect", 320)
 
     b1, b2 = st.columns(2)
     b1.button("← Edit plan", on_click=go, args=(4,))

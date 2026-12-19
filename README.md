@@ -2,7 +2,8 @@
 
 A Streamlit app that asks someone on a date (the "No" button runs away), then plans it:
 date → time → activity → restaurant → save an `.ics` / add to Google Calendar / send by email.
-Cat memes are loaded live from [cataas.com](https://cataas.com).
+Animated cartoon cat illustrations are drawn directly in the app, so they do not depend on an
+external cat-photo service.
 
 On the restaurant step, enter an area and choose rating/price preferences to open a matching
 Google Maps search. This uses a Maps search link rather than the Places API, so rating and price
