@@ -3,10 +3,10 @@ from __future__ import annotations
 import inspect
 import random
 from datetime import date, datetime, time, timedelta
+from html import escape
 from zoneinfo import ZoneInfo
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 from planner.activities import (
     ACTIVITIES,
@@ -18,7 +18,6 @@ from planner.activities import (
     activity_time_valid,
     approximate_sunset,
 )
-from planner.localization import localize_label
 from planner.cats import cartoon_cat_html
 from planner.encoding import decode_plan
 from planner.links import (
@@ -26,11 +25,11 @@ from planner.links import (
     forecast_url,
     google_maps_restaurant_url,
 )
+from planner.localization import localize_label
 from planner.messages import format_local_date
 from planner.output_screen import render_final
 from planner.styles import APP_CSS
 from planner.validation import START_BUFFER, local_time_kind, resolve_local, validate_start
-from html import escape
 
 TIME_ZONES = [
     "Europe/Berlin", "Europe/London", "Europe/Paris", "Europe/Madrid",
@@ -256,6 +255,16 @@ def _coordinates(area: str) -> tuple[float, float]:
     return next((coords for name, coords in locations.items() if name in lowered), (52.52, 13.405))
 
 
+def _run_script(script: str) -> None:
+    """Run a tiny JS snippet in a hidden iframe (st.iframe, with a fallback for older Streamlit)."""
+    if hasattr(st, "iframe"):
+        st.iframe(script, height=1)
+    else:  # Streamlit < 1.5x has no st.iframe
+        import streamlit.components.v1 as components
+
+        components.html(script, height=1)
+
+
 def _show_no_button(ss, lang: str) -> None:
     st.button(
         _t("No 🙀", "Nein 🙀", lang),
@@ -333,7 +342,7 @@ def _show_no_button(ss, lang: str) -> None:
 })();
 </script>
 """
-    components.html(script, height=1)
+    _run_script(script)
 
 
 def _clear_plan_keep_timezone(ss) -> None:
@@ -495,7 +504,7 @@ def _render_time(ss, lang: str) -> None:
         8.0,
         float(ss.get("duration_hours", 3.0)),
         0.5,
-        key="duration_hours",
+        key="duration_hours_input",
     )
     naive_start = datetime.combine(plan_date, ss.start_time)
     kind = local_time_kind(naive_start, zone)
@@ -587,7 +596,7 @@ def _render_activity(ss, lang: str) -> None:
         ss.activity_custom = st.text_input(
             _t("Your idea", "Deine Idee", lang),
             value=ss.get("activity_custom", ""),
-            key="activity_custom",
+            key="activity_custom_input",
             max_chars=200,
         ).strip()
         ss.activity = ss.activity_custom or _t("Surprise activity", "Überraschungsaktivität", lang)
@@ -632,7 +641,7 @@ def _render_food(ss, lang: str) -> None:
         ss.shopping_list = st.text_area(
             _t("Shopping list / who cooks", "Einkaufsliste / Wer kocht?", lang),
             value=ss.get("shopping_list", ""),
-            key="shopping_list",
+            key="shopping_list_input",
             max_chars=500,
         )
         ss.address = st.text_input(
@@ -657,25 +666,25 @@ def _render_food(ss, lang: str) -> None:
             _t("Budget per person", "Budget pro Person", lang),
             options=["€", "€€", "€€€"],
             value=ss.get("budget", "€€"),
-            key="budget",
+            key="budget_input",
         )
         ss.dietary = st.multiselect(
             _t("Dietary needs", "Ernährungsweise", lang),
             ["vegetarian", "vegan", "halal", "gluten-free"],
             default=ss.get("dietary", []),
-            key="dietary",
+            key="dietary_input",
             format_func=lambda value: localize_label(value, lang),
         )
         ss.allergies = st.text_input(
             _t("Allergies (optional)", "Allergien (optional)", lang),
             value=ss.get("allergies", ""),
-            key="allergies",
+            key="allergies_input",
             max_chars=200,
         ).strip()
         ss.mobility = st.text_input(
             _t("Mobility / travel note", "Mobilität / Anreise", lang),
             value=ss.get("mobility", ""),
-            key="mobility",
+            key="mobility_input",
             max_chars=200,
         ).strip()
         ss.min_rating = st.selectbox(
@@ -713,10 +722,9 @@ def _render_food(ss, lang: str) -> None:
                 "planned": _t("I'll reserve a table 📞", "Ich reserviere einen Tisch 📞", lang),
                 "booked": _t("Table already reserved ✅", "Tisch bereits reserviert ✅", lang),
             }[value],
-            key="reservation_status",
+            index=["none", "planned", "booked"].index(ss.get("reservation_status", "none")),
+            key="reservation_status_input",
         )
-        if "reserved_cb" in ss and "reservation_status" not in ss:
-            ss.reservation_status = "planned" if ss.pop("reserved_cb") else "none"
         if ss.search_area:
             link = google_maps_restaurant_url(
                 ss.cuisine,
@@ -750,7 +758,7 @@ def _render_food(ss, lang: str) -> None:
             ss.rain_backup = st.selectbox(
                 _t("Rain backup (indoor)", "Regen-Alternative (drinnen)", lang),
                 [""] + INDOOR_ACTIVITIES,
-                key="rain_backup",
+                key="rain_backup_input",
                 format_func=lambda value: localize_label(value, lang),
             )
         else:

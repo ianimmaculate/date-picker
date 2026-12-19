@@ -116,11 +116,11 @@ def render_final(ss, lang: str) -> None:
         name_default = str(ss.get("invite", {}).get("to", "")) or name_default
     c1, c2 = st.columns(2)
     ss.setdefault("summary_partner_name", name_default)
-    ss.setdefault("partner_email", email_default)
+    ss.setdefault("summary_partner_email", email_default)
     ss.setdefault("summary_sender_name", ss.get("sender_name", ""))
     ss.setdefault("summary_sender_email", ss.get("sender_email", ""))
     partner = c1.text_input(partner_label, key="summary_partner_name").strip()
-    email = c2.text_input(email_label, key="partner_email").strip()
+    email = c2.text_input(email_label, key="summary_partner_email").strip()
     sender_name = st.text_input(
         _text("Your name (optional)", "Dein Name (optional)", lang),
         key="summary_sender_name",

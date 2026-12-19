@@ -1,8 +1,8 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from planner.messages import date_plan_message, format_local_date, muse_prompt
 from planner.localization import localize_label
+from planner.messages import date_plan_message, format_local_date, muse_prompt
 
 
 def test_german_date_format_and_whatsapp_message():
