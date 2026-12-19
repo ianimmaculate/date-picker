@@ -18,7 +18,7 @@ from planner.activities import (
     activity_time_valid,
     approximate_sunset,
 )
-from planner.cats import cartoon_cat_html
+from planner.cats import cat_image_path
 from planner.encoding import decode_plan
 from planner.links import (
     extract_maps_query,
@@ -362,7 +362,7 @@ def _decline_screen(ss, lang: str) -> None:
         None,
         lang,
     )
-    st.markdown(cartoon_cat_html(_t("maybe another time", "vielleicht ein andermal", lang)), unsafe_allow_html=True)
+    st.image(cat_image_path("decline"), width=360)
     if st.button(_t("Start over", "Neu starten", lang), type="primary"):
         _clear_plan_keep_timezone(ss)
         st.query_params.clear()
@@ -380,9 +380,11 @@ def _render_ask(ss, lang: str) -> None:
         else _t("Will you go on a date with me? 🥺", "Möchtest du mit mir ausgehen? 🥺", lang)
     )
     _header(title, _t("(there is only one right answer)", "(es gibt nur eine richtige Antwort)", lang), None, lang)
-    st.markdown(cartoon_cat_html(_t("will you go on a date with me?", "Möchtest du mit mir ausgehen?", lang)), unsafe_allow_html=True)
+    st.image(cat_image_path("ask"), width=360)
     yes, no = st.columns(2)
-    if yes.button(_t("Yes! 💖", "Ja! 💖", lang), type="primary", key="yes_btn", **STRETCH):
+    accepted = yes.button(_t("Yes! 💖", "Ja! 💖", lang), type="primary", key="yes_btn", **STRETCH)
+    yes.image(cat_image_path("celebration"), width=160)
+    if accepted:
         if ss.get("mode") == "recipient" and not ss.get("invite", {}).get("flexible") == "true":
             ss.stage = 5
         else:
@@ -390,19 +392,12 @@ def _render_ask(ss, lang: str) -> None:
         st.rerun()
     with no:
         _show_no_button(ss, lang)
-    a, b, c = st.columns(3)
-    with a:
-        st.markdown(cartoon_cat_html(_t("i will share my tuna", "ich teile meinen Thunfisch", lang), 300), unsafe_allow_html=True)
-    with b:
-        st.markdown(cartoon_cat_html(_t("pls say yes", "bitte sag ja", lang), 300), unsafe_allow_html=True)
-    with c:
-        st.markdown(cartoon_cat_html(_t("i did my best", "ich hab mein Bestes gegeben", lang), 300), unsafe_allow_html=True)
 
 
 def _render_date(ss, lang: str) -> None:
     _header(_t("Yay!! 🎉 Which day?", "Juhu!! 🎉 Welcher Tag?", lang),
             _t("pick a day, hooman", "such dir einen Tag aus", lang), 1, lang)
-    st.markdown(cartoon_cat_html(_t("she said yes!!", "sie hat ja gesagt!!", lang)), unsafe_allow_html=True)
+    st.image(cat_image_path("date"), width=360)
     _set_timezone_widget()
     now_local = datetime.now(ZoneInfo(ss.tz))
     today = now_local.date()
@@ -457,7 +452,7 @@ def _render_date(ss, lang: str) -> None:
 def _render_time(ss, lang: str) -> None:
     _header(_t("What time? ⏰", "Um wie viel Uhr? ⏰", lang),
             _t("i nap at 3, just saying", "um 3 mache ich ein Nickerchen", lang), 2, lang)
-    st.markdown(cartoon_cat_html(_t("what time? i nap at 3", "wann? ich schlafe um 3", lang)), unsafe_allow_html=True)
+    st.image(cat_image_path("time"), width=360)
     _set_timezone_widget()
     zone = ZoneInfo(ss.tz)
     now_local = datetime.now(zone)
@@ -546,7 +541,7 @@ def _render_time(ss, lang: str) -> None:
 def _render_activity(ss, lang: str) -> None:
     _header(_t("What shall we do? 🎡", "Was machen wir? 🎡", lang),
             _t("zoomies are not an option", "Katzen-Zoomies sind keine Option", lang), 3, lang)
-    st.markdown(cartoon_cat_html(_t("what shall we do?", "was machen wir?", lang)), unsafe_allow_html=True)
+    st.image(cat_image_path("activity"), width=360)
     plan_date = ss.plan_date
     current_time = ss.start_time
     available, disabled = [], []
@@ -611,7 +606,7 @@ def _render_activity(ss, lang: str) -> None:
 def _render_food(ss, lang: str) -> None:
     _header(_t("Where do we eat? 🍽️", "Wo essen wir? 🍽️", lang),
             _t("snacks. very important.", "Snacks sind sehr wichtig.", lang), 4, lang)
-    st.markdown(cartoon_cat_html(_t("snacks. important.", "Snacks. Wichtig.", lang)), unsafe_allow_html=True)
+    st.image(cat_image_path("food"), width=360)
     cooking = "Cook together" in ss.activity or "Cook at home" in ss.get("cuisine", "")
     food_label = _t("Snacks after? (optional)", "Noch Snacks danach? (optional)", lang) if (
         "Cat café" in ss.activity or "Picnic" in ss.activity

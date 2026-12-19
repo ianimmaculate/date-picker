@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 import streamlit as st
 
 from planner.activities import ACTIVITIES, CUISINES, TIME_PRESETS
+from planner.cats import cat_image_path
 from planner.encoding import encode_plan
 from planner.ics import build_ics, stable_uid
 from planner.links import (
@@ -105,6 +106,7 @@ def render_final(ss, lang: str) -> None:
         f'<div class="sub">{_text("Let’s make it purrfect.", "Das wird schnurrig schön.", lang)}</div>',
         unsafe_allow_html=True,
     )
+    st.image(cat_image_path("summary"), width=360)
     partner_label = _text("Their name", "Name der Begleitung", lang)
     email_label = _text("Their email (optional)", "E-Mail der Begleitung (optional)", lang)
     name_default = ss.get("partner_name", "")
@@ -408,13 +410,6 @@ def render_final(ss, lang: str) -> None:
         _reset_plan(ss)
         st.query_params.clear()
         st.rerun()
-    st.markdown(
-        '<div class="pixel-cat-scene" aria-hidden="true">'
-        '<span class="pixel-cat pixel-cat--lilac"></span>'
-        '<span class="pixel-cat pixel-cat--walker"></span>'
-        '<span class="pixel-cat pixel-cat--mint"></span></div>',
-        unsafe_allow_html=True,
-    )
 
 
 def _reset_plan(ss) -> None:
