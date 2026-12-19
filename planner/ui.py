@@ -25,7 +25,6 @@ from planner.links import (
     forecast_url,
     google_maps_restaurant_url,
 )
-from planner.localization import localize_label
 from planner.messages import format_local_date
 from planner.output_screen import render_final
 from planner.styles import APP_CSS
@@ -45,11 +44,8 @@ STRETCH = (
 )
 
 
-def _t(en: str, de: str, lang: str) -> str:
-    return de if lang == "de" else en
 
-
-def _header(title: str, sub: str, step: int | None, lang: str) -> None:
+def _header(title: str, sub: str, step: int | None) -> None:
     if step:
         paws = "".join(
             f'<span class="{"on" if index < step else "off"}">🐾</span>'
@@ -90,7 +86,7 @@ def _apply_query_state(ss) -> None:
     ss.sender_name = raw.get("from", "")
     ss.partner_name = raw.get("to", "")
     ss.sender_email = raw.get("sender_email", "")
-    ss.flexible = raw.get("flexible") == "true"
+    ss.flexible = _is_flexible(raw)
     if ss.mode == "recipient":
         ss.sender_name = ""
         ss.sender_email = ""
@@ -177,7 +173,7 @@ def _next_saturday(value: date) -> date:
 
 def _set_timezone_widget() -> str:
     selected = st.selectbox(
-        _t("Time zone", "Zeitzone", st.session_state.lang),
+        "Time zone",
         TIME_ZONES,
         index=TIME_ZONES.index(
             st.session_state.get("tz", TIMEZONE_DEFAULT)
@@ -185,13 +181,19 @@ def _set_timezone_widget() -> str:
             else TIMEZONE_DEFAULT
         ),
         key="tz",
-        help=_t(
-            "All date and time details use this time zone.",
-            "Alle Datums- und Zeitangaben verwenden diese Zeitzone.",
-            st.session_state.lang,
-        ),
+        help="All date and time details use this time zone.",
     )
     return selected
+
+
+def _is_flexible(invite: dict) -> bool:
+    """A flexible invite is flagged, or simply offers more than one option to pick from."""
+    if str(invite.get("flexible", "")).lower() == "true":
+        return True
+    return any(
+        isinstance(invite.get(kind), list) and len(invite[kind]) > 1
+        for kind in ("dates", "times", "activities", "cuisines")
+    )
 
 
 def _invitation_choices(ss, kind: str, defaults: list[str]) -> list[str]:
@@ -265,9 +267,9 @@ def _run_script(script: str) -> None:
         components.html(script, height=1)
 
 
-def _show_no_button(ss, lang: str) -> None:
+def _show_no_button(ss) -> None:
     st.button(
-        _t("No 🙀", "Nein 🙀", lang),
+        "No 🙀",
         key="no_btn",
         **STRETCH,
     )
@@ -311,9 +313,17 @@ def _show_no_button(ss, lang: str) -> None:
         btn.style.filter = 'grayscale(.8)';
         return;
       }
-      const r = btn.getBoundingClientRect(), pad = 14;
-      const x = pad + Math.random() * Math.max(1, win.innerWidth - r.width - 2 * pad);
-      const y = pad + Math.random() * Math.max(1, win.innerHeight - r.height - 2 * pad);
+      const r = btn.getBoundingClientRect(), pad = 14, clear = 28;
+      const yes = doc.querySelector('.st-key-yes_btn button');
+      const yr = yes ? yes.getBoundingClientRect() : null;
+      const overlapsYes = (px, py) => yr && px < yr.right + clear && px + r.width > yr.left - clear
+        && py < yr.bottom + clear && py + r.height > yr.top - clear;
+      let x, y, tries = 0;
+      do {
+        x = pad + Math.random() * Math.max(1, win.innerWidth - r.width - 2 * pad);
+        y = pad + Math.random() * Math.max(1, win.innerHeight - r.height - 2 * pad);
+      } while (overlapsYes(x, y) && ++tries < 60);
+      if (overlapsYes(x, y)) { x = pad; y = Math.max(pad, win.innerHeight - r.height - pad); }
       Object.assign(btn.style, {position:'fixed', zIndex:99999, left:x+'px', top:y+'px',
         width:r.width+'px', transition:'left .22s ease-out, top .22s ease-out'});
     };
@@ -355,55 +365,52 @@ def _clear_plan_keep_timezone(ss) -> None:
     ss.query_applied = True
 
 
-def _decline_screen(ss, lang: str) -> None:
+def _decline_screen(ss) -> None:
     _header(
-        _t("Maybe another time 💔", "Vielleicht ein anderes Mal 💔", lang),
-        _t("Thanks for being honest. No pressure, ever.", "Danke für deine Ehrlichkeit. Ganz ohne Druck.", lang),
+        "Maybe another time 💔",
+        "Thanks for being honest. No pressure, ever.",
         None,
-        lang,
     )
     st.image(cat_image_path("decline"), width=360)
-    if st.button(_t("Start over", "Neu starten", lang), type="primary"):
+    if st.button("Start over", type="primary"):
         _clear_plan_keep_timezone(ss)
         st.query_params.clear()
         st.rerun()
 
 
-def _render_ask(ss, lang: str) -> None:
+def _render_ask(ss) -> None:
     invite = ss.get("invite", {})
     sender = str(invite.get("from", ""))
+    recipient = str(invite.get("to", ""))
     title = (
-        f"{sender} asks: will you go on a date? 🥺"
-        if sender and lang == "en"
-        else f"{sender} fragt: Möchtest du mit mir ausgehen? 🥺"
-        if sender
-        else _t("Will you go on a date with me? 🥺", "Möchtest du mit mir ausgehen? 🥺", lang)
+        f"{sender} asks: will you go on a date? 🥺" if sender else "Will you go on a date with me? 🥺"
     )
-    _header(title, _t("(there is only one right answer)", "(es gibt nur eine richtige Antwort)", lang), None, lang)
+    sub = "(there is only one right answer)"
+    if recipient and ss.get("mode") == "recipient":
+        sub = f"Hi {recipient}! {sub}"
+    _header(title, sub, None)
     st.image(cat_image_path("ask"), width=360)
     yes, no = st.columns(2)
-    accepted = yes.button(_t("Yes! 💖", "Ja! 💖", lang), type="primary", key="yes_btn", **STRETCH)
+    accepted = yes.button("Yes! 💖", type="primary", key="yes_btn", **STRETCH)
     yes.image(cat_image_path("celebration"), width=160)
     if accepted:
-        if ss.get("mode") == "recipient" and not ss.get("invite", {}).get("flexible") == "true":
+        if ss.get("mode") == "recipient" and not _is_flexible(ss.get("invite", {})):
             ss.stage = 5
         else:
             ss.stage = 1
         st.rerun()
     with no:
-        _show_no_button(ss, lang)
+        _show_no_button(ss)
 
 
-def _render_date(ss, lang: str) -> None:
-    _header(_t("Yay!! 🎉 Which day?", "Juhu!! 🎉 Welcher Tag?", lang),
-            _t("pick a day, hooman", "such dir einen Tag aus", lang), 1, lang)
+def _render_date(ss) -> None:
+    _header("Yay!! 🎉 Which day?",
+            "pick a day, hooman", 1)
     st.image(cat_image_path("date"), width=360)
     _set_timezone_widget()
     now_local = datetime.now(ZoneInfo(ss.tz))
     today = now_local.date()
     default = ss.get("plan_date") or _next_saturday(today)
-    if ss.get("date_input") and ss.date_input < today:
-        ss.date_input = today
     offered = _invitation_choices(ss, "dates", [])
     if ss.get("mode") == "recipient" and isinstance(ss.get("invite", {}).get("dates"), list):
         valid = []
@@ -416,42 +423,40 @@ def _render_date(ss, lang: str) -> None:
                 valid.append(parsed)
         if not valid:
             st.error(
-                _t(
-                    "This invite has no upcoming date options. Ask the sender for a new invite.",
-                    "Diese Einladung enthält keine zukünftigen Termine. Bitte den Absender um eine neue Einladung.",
-                    lang,
-                )
+                "This invite has no upcoming date options. Ask the sender for a new invite."
             )
-            if st.button(_t("← Back", "← Zurück", lang)):
+            if st.button("← Back"):
                 ss.stage = 0
                 st.rerun()
             return
         ss.plan_date = st.radio(
-            _t("Choose a date", "Datum wählen", lang),
+            "Choose a date",
             valid,
             index=valid.index(default) if default in valid else 0,
-            format_func=lambda value: format_local_date(datetime.combine(value, time.min), lang),
+            format_func=lambda value: format_local_date(datetime.combine(value, time.min)),
             key="offered_date",
         )
     else:
         ss.plan_date = st.date_input(
-            _t("Date", "Datum", lang),
+            "Date",
             value=max(default, today),
-            min_value=today,
             key="date_input",
         )
-    st.caption(f"{format_local_date(datetime.combine(ss.plan_date, time.min), lang)} 🐾")
-    if st.button(_t("Next 🐾", "Weiter 🐾", lang), type="primary"):
+    st.caption(f"{format_local_date(datetime.combine(ss.plan_date, time.min))} 🐾")
+    in_past = ss.plan_date < today
+    if in_past:
+        st.error("That day has already passed. Pick today or a later date.")
+    if st.button("Next 🐾", type="primary", disabled=in_past):
         _continue_to(ss, 2)
         st.rerun()
-    if st.button(_t("← Back", "← Zurück", lang)):
+    if st.button("← Back"):
         ss.stage = 0
         st.rerun()
 
 
-def _render_time(ss, lang: str) -> None:
-    _header(_t("What time? ⏰", "Um wie viel Uhr? ⏰", lang),
-            _t("i nap at 3, just saying", "um 3 mache ich ein Nickerchen", lang), 2, lang)
+def _render_time(ss) -> None:
+    _header("What time? ⏰",
+            "i nap at 3, just saying", 2)
     st.image(cat_image_path("time"), width=360)
     _set_timezone_widget()
     zone = ZoneInfo(ss.tz)
@@ -460,13 +465,9 @@ def _render_time(ss, lang: str) -> None:
     labels, choices = _time_choices(ss, plan_date, ss.get("search_area", ""))
     if not labels:
         st.error(
-            _t(
-                "This invite has no time options. Ask the sender for a new invite.",
-                "Diese Einladung enthält keine Uhrzeitoptionen. Bitte den Absender um eine neue Einladung.",
-                lang,
-            )
+            "This invite has no time options. Ask the sender for a new invite."
         )
-        if st.button(_t("← Back", "← Zurück", lang)):
+        if st.button("← Back"):
             ss.stage = 1
             st.rerun()
         return
@@ -478,69 +479,54 @@ def _render_time(ss, lang: str) -> None:
     if ss.get("time_choice") not in labels:
         ss.time_choice = labels[default_index]
     selected = st.radio(
-        _t("Choose a time", "Uhrzeit wählen", lang),
+        "Choose a time",
         labels,
-        index=default_index,
         key="time_choice",
-        format_func=lambda value: localize_label(value, lang),
     )
     preset = choices[selected]
     if preset is None:
         preset = st.time_input(
-            _t("Start time", "Startzeit", lang),
+            "Start time",
             value=ss.get("custom_time", preferred_time or time(19)),
             step=900,
             key="custom_time",
         )
     ss.start_time = preset
-    st.slider(
-        _t("Duration (hours)", "Dauer (Stunden)", lang),
+    ss.duration_hours = st.slider(
+        "Duration (hours)",
         1.0,
         8.0,
         float(ss.get("duration_hours", 3.0)),
         0.5,
-        key="duration_hours_input",
+        key="ui_duration_hours",
     )
     naive_start = datetime.combine(plan_date, ss.start_time)
     kind = local_time_kind(naive_start, zone)
     resolved = resolve_local(naive_start, zone)
     if kind == "gap":
         st.warning(
-            _t(
-                f"{naive_start:%H:%M} does not exist due to daylight saving; using {resolved:%H:%M}.",
-                f"{naive_start:%H:%M} existiert wegen der Zeitumstellung nicht; verwendet wird {resolved:%H:%M}.",
-                lang,
-            )
+            f"{naive_start:%H:%M} does not exist due to daylight saving; using {resolved:%H:%M}."
         )
     elif kind == "ambiguous":
-        st.info(_t("This time occurs twice; the earlier occurrence will be used.",
-                   "Diese Uhrzeit kommt zweimal vor; die frühere wird verwendet.", lang))
-    st.caption(_t(
-        "Golden hour uses an approximate sunset for the search area; Berlin is used when the area is unknown.",
-        "Die goldene Stunde nutzt einen ungefähren Sonnenuntergang für den Suchort; ohne Ort wird Berlin verwendet.",
-        lang,
-    ))
-    if st.button(_t("Next 🐾", "Weiter 🐾", lang), type="primary"):
+        st.info("This time occurs twice; the earlier occurrence will be used.")
+    st.caption("Golden hour uses an approximate sunset for the search area; Berlin is used when the area is unknown.")
+    if st.button("Next 🐾", type="primary"):
         if not validate_start(resolved, now_local):
             earliest = now_local + START_BUFFER
             st.error(
-                _t(
-                    f"Choose a start later than {earliest:%A, %d %B %Y at %H:%M %Z}.",
-                    f"Bitte wähle einen späteren Beginn als {earliest:%A, %d. %B %Y um %H:%M %Z}.",
-                    lang,
-                )
+                f"Choose a start later than {earliest:%A, %d %B %Y at %H:%M %Z}."
             )
         else:
             _continue_to(ss, 3)
             st.rerun()
-    if st.button(_t("← Back", "← Zurück", lang)):
+    if st.button("← Back"):
         ss.stage = 1
         st.rerun()
 
 
-def _render_activity(ss, lang: str) -> None:
-    _header(_t("What shall we do? 🎡", "Was machen wir? 🎡", lang),
-            _t("zoomies are not an option", "Katzen-Zoomies sind keine Option", lang), 3, lang)
+def _render_activity(ss) -> None:
+    _header("What shall we do? 🎡",
+            "zoomies are not an option", 3)
     st.image(cat_image_path("activity"), width=360)
     plan_date = ss.plan_date
     current_time = ss.start_time
@@ -553,13 +539,13 @@ def _render_activity(ss, lang: str) -> None:
         else:
             disabled.append((activity, reason or "not suitable at this time"))
     st.caption(
-        _t("Unavailable for the chosen season/time: ", "Für die gewählte Jahreszeit/Uhrzeit nicht verfügbar: ", lang)
+        "Unavailable for the chosen season/time: "
         + "; ".join(
-            f"{localize_label(activity, lang)} ({localize_label(reason, lang)})"
+            f"{activity} ({reason})"
             for activity, reason in disabled
         )
         if disabled
-        else _t("All activities fit this date and time.", "Alle Aktivitäten passen zu Datum und Uhrzeit.", lang)
+        else "All activities fit this date and time."
     )
     offered = _invitation_choices(ss, "activities", available)
     choices = [item for item in offered if item in available or item not in ACTIVITIES]
@@ -568,59 +554,50 @@ def _render_activity(ss, lang: str) -> None:
         choices.append(ACTIVITIES[-1])
     if not choices:
         st.error(
-            _t(
-                "No offered activity fits this date and time. Go back or ask for a revised invite.",
-                "Keine angebotene Aktivität passt zu Datum und Uhrzeit. Gehe zurück oder bitte um eine neue Einladung.",
-                lang,
-            )
+            "No offered activity fits this date and time. Go back or ask for a revised invite."
         )
-        if st.button(_t("← Back", "← Zurück", lang)):
+        if st.button("← Back"):
             _continue_to(ss, 2)
             st.rerun()
         return
-    if st.button(_t("🎲 Surprise me", "🎲 Überrasche mich", lang)):
+    if st.button("🎲 Surprise me"):
         ss.activity = random.choice(choices)
     ss.activity = st.radio(
-        _t("Activity", "Aktivität", lang),
+        "Activity",
         choices,
         index=choices.index(ss.get("activity")) if ss.get("activity") in choices else 0,
         key="activity_choice",
-        format_func=lambda value: localize_label(value, lang),
     )
     if ss.activity == ACTIVITIES[-1]:
         ss.activity_custom = st.text_input(
-            _t("Your idea", "Deine Idee", lang),
+            "Your idea",
             value=ss.get("activity_custom", ""),
-            key="activity_custom_input",
+            key="ui_activity_custom",
             max_chars=200,
         ).strip()
-        ss.activity = ss.activity_custom or _t("Surprise activity", "Überraschungsaktivität", lang)
-    if st.button(_t("Next 🐾", "Weiter 🐾", lang), type="primary"):
+        ss.activity = ss.activity_custom or "Surprise activity"
+    if st.button("Next 🐾", type="primary"):
         _continue_to(ss, 4)
         st.rerun()
-    if st.button(_t("← Back", "← Zurück", lang)):
+    if st.button("← Back"):
         _continue_to(ss, 2)
         st.rerun()
 
 
-def _render_food(ss, lang: str) -> None:
-    _header(_t("Where do we eat? 🍽️", "Wo essen wir? 🍽️", lang),
-            _t("snacks. very important.", "Snacks sind sehr wichtig.", lang), 4, lang)
+def _render_food(ss) -> None:
+    _header("Where do we eat? 🍽️",
+            "snacks. very important.", 4)
     st.image(cat_image_path("food"), width=360)
-    cooking = "Cook together" in ss.activity or "Cook at home" in ss.get("cuisine", "")
-    food_label = _t("Snacks after? (optional)", "Noch Snacks danach? (optional)", lang) if (
+    cooking_activity = "Cook together" in ss.activity
+    food_label = "Snacks after? (optional)" if (
         "Cat café" in ss.activity or "Picnic" in ss.activity
-    ) else _t("Craving", "Worauf hast du Lust?", lang)
+    ) else "Craving"
     cuisines = _invitation_choices(ss, "cuisines", CUISINES)
     if ss.get("mode") == "recipient" and not cuisines:
         st.error(
-            _t(
-                "This invite has no food options. Ask the sender for a new invite.",
-                "Diese Einladung enthält keine Essensoptionen. Bitte den Absender um eine neue Einladung.",
-                lang,
-            )
+            "This invite has no food options. Ask the sender for a new invite."
         )
-        if st.button(_t("← Back", "← Zurück", lang)):
+        if st.button("← Back"):
             _continue_to(ss, 3)
             st.rerun()
         return
@@ -629,96 +606,96 @@ def _render_food(ss, lang: str) -> None:
         cuisines if cuisines else CUISINES,
         index=(cuisines.index(ss.get("cuisine")) if ss.get("cuisine") in cuisines else 0),
         key="cuisine_choice",
-        format_func=lambda value: localize_label(value, lang),
     )
+    cooking = cooking_activity or "Cook at home" in ss.cuisine
     if cooking:
         ss.at_home = True
         ss.shopping_list = st.text_area(
-            _t("Shopping list / who cooks", "Einkaufsliste / Wer kocht?", lang),
+            "Shopping list / who cooks",
             value=ss.get("shopping_list", ""),
-            key="shopping_list_input",
+            key="ui_shopping_list",
             max_chars=500,
         )
         ss.address = st.text_input(
-            _t("Location (default: at home)", "Ort (Standard: zu Hause)", lang),
-            value=ss.get("address", _t("At home", "Zu Hause", lang)),
-            key="restaurant_addr",
+            "Location (default: at home)",
+            value=ss.get("address", "At home"),
+            key="ui_restaurant_address",
             max_chars=200,
         ).strip()
         ss.restaurant = ""
         ss.map_link = ""
+        ss.search_area = ""
         ss.reservation_status = "none"
     else:
         ss.at_home = False
         ss.search_area = st.text_input(
-            _t("Search restaurants near", "Restaurants in der Nähe suchen", lang),
-            placeholder=_t("Address, neighborhood, or city", "Adresse, Viertel oder Stadt", lang),
+            "Search restaurants near",
+            placeholder="Address, neighborhood, or city",
             value=ss.get("search_area", ""),
-            key="restaurant_search_area",
+            key="ui_restaurant_search_area",
             max_chars=200,
         ).strip()
         ss.budget = st.select_slider(
-            _t("Budget per person", "Budget pro Person", lang),
+            "Budget per person",
             options=["€", "€€", "€€€"],
             value=ss.get("budget", "€€"),
-            key="budget_input",
+            key="ui_budget",
         )
         ss.dietary = st.multiselect(
-            _t("Dietary needs", "Ernährungsweise", lang),
+            "Dietary needs",
             ["vegetarian", "vegan", "halal", "gluten-free"],
             default=ss.get("dietary", []),
-            key="dietary_input",
-            format_func=lambda value: localize_label(value, lang),
+            key="ui_dietary",
         )
         ss.allergies = st.text_input(
-            _t("Allergies (optional)", "Allergien (optional)", lang),
+            "Allergies (optional)",
             value=ss.get("allergies", ""),
-            key="allergies_input",
+            key="ui_allergies",
             max_chars=200,
         ).strip()
         ss.mobility = st.text_input(
-            _t("Mobility / travel note", "Mobilität / Anreise", lang),
+            "Mobility / travel note",
             value=ss.get("mobility", ""),
-            key="mobility_input",
+            key="ui_mobility",
             max_chars=200,
         ).strip()
         ss.min_rating = st.selectbox(
-            _t("Minimum rating (suggestion)", "Mindestbewertung (Vorschlag)", lang),
+            "Minimum rating (suggestion)",
             ["Any", "3.5+", "4.0+", "4.5+"],
-            key="restaurant_min_rating",
+            key="ui_min_rating",
         )
         ss.map_link = st.text_input(
-            _t("Google Maps link (optional)", "Google-Maps-Link (optional)", lang),
+            "Google Maps link (optional)",
             value=ss.get("map_link", ""),
-            key="map_link_input",
+            key="ui_map_link",
             max_chars=500,
         ).strip()
         ss.restaurant = st.text_input(
-            _t("Restaurant name", "Restaurantname", lang),
-            placeholder=_t("Leave empty if we'll decide later", "Leer lassen, wenn wir später entscheiden", lang),
+            "Restaurant name",
+            placeholder="Leave empty if we'll decide later",
             value=ss.get("restaurant", ""),
-            key="restaurant_name",
+            key="ui_restaurant_name",
             max_chars=200,
         ).strip()
         ss.address = st.text_input(
-            _t("Address (optional)", "Adresse (optional)", lang),
+            "Address (optional)",
             value=ss.get("address", ""),
-            key="restaurant_addr",
+            key="ui_restaurant_address",
             max_chars=200,
         ).strip()
         if "reserved_cb" in ss and "reservation_migrated" not in ss:
             ss.reservation_status = "planned" if ss.pop("reserved_cb") else "none"
             ss.reservation_migrated = True
         ss.reservation_status = st.selectbox(
-            _t("Reservation", "Reservierung", lang),
+            "Reservation",
             ["none", "planned", "booked"],
             format_func=lambda value: {
-                "none": _t("No reservation needed", "Keine Reservierung nötig", lang),
-                "planned": _t("I'll reserve a table 📞", "Ich reserviere einen Tisch 📞", lang),
-                "booked": _t("Table already reserved ✅", "Tisch bereits reserviert ✅", lang),
+                "none": "No reservation needed",
+                "planned": "I'll reserve a table 📞",
+                "booked": "Table already reserved ✅",
             }[value],
             index=["none", "planned", "booked"].index(ss.get("reservation_status", "none")),
-            key="reservation_status_input",
+            key="ui_reservation_status",
         )
         if ss.search_area:
             link = google_maps_restaurant_url(
@@ -730,38 +707,32 @@ def _render_food(ss, lang: str) -> None:
                 ss.budget,
             )
             st.link_button(
-                _t("🗺️ Find restaurants on Google Maps", "🗺️ Restaurants auf Google Maps finden", lang),
+                "🗺️ Find restaurants on Google Maps",
                 link,
                 use_container_width=True,
             )
             st.caption(
-                _t(
-                    "Rating and budget preferences are query suggestions, not guaranteed strict filters.",
-                    "Bewertung und Budget sind Suchvorschläge, keine garantierten Filter.",
-                    lang,
-                )
+                "Rating and budget preferences are query suggestions, not guaranteed strict filters."
             )
         if ss.map_link:
             if not extract_maps_query(ss.map_link):
-                st.error(_t("Enter a valid Google Maps link.", "Bitte einen gültigen Google-Maps-Link eingeben.", lang))
+                st.error("Enter a valid Google Maps link.")
             else:
-                st.caption(_t(f"Place from link: {extract_maps_query(ss.map_link)}",
-                              f"Ort aus dem Link: {extract_maps_query(ss.map_link)}", lang))
+                st.caption(f"Place from link: {extract_maps_query(ss.map_link)}")
         ss.outdoor = any(term in ss.activity for term in OUTDOOR_ACTIVITIES)
         if ss.outdoor and (ss.plan_date - datetime.now(ZoneInfo(ss.tz)).date()).days <= 14:
             ss.forecast_url = forecast_url(ss.search_area or "Berlin")
             ss.rain_backup = st.selectbox(
-                _t("Rain backup (indoor)", "Regen-Alternative (drinnen)", lang),
+                "Rain backup (indoor)",
                 [""] + INDOOR_ACTIVITIES,
-                key="rain_backup_input",
-                format_func=lambda value: localize_label(value, lang),
+                key="ui_rain_backup",
             )
         else:
             ss.rain_backup = ""
-    if st.button(_t("Almost done 🐾", "Fast geschafft 🐾", lang), type="primary"):
+    if st.button("Almost done 🐾", type="primary"):
         _continue_to(ss, 5)
         st.rerun()
-    if st.button(_t("← Back", "← Zurück", lang)):
+    if st.button("← Back"):
         _continue_to(ss, 3)
         st.rerun()
 
@@ -782,19 +753,18 @@ def run() -> None:
     if "stage" not in ss:
         ss.stage = 0
 
-    lang = "en"
     if st.query_params.get("declined") == "1":
-        _decline_screen(ss, lang)
+        _decline_screen(ss)
         return
     if ss.stage == 0:
-        _render_ask(ss, lang)
+        _render_ask(ss)
     elif ss.stage == 1:
-        _render_date(ss, lang)
+        _render_date(ss)
     elif ss.stage == 2:
-        _render_time(ss, lang)
+        _render_time(ss)
     elif ss.stage == 3:
-        _render_activity(ss, lang)
+        _render_activity(ss)
     elif ss.stage == 4:
-        _render_food(ss, lang)
+        _render_food(ss)
     else:
-        render_final(ss, lang)
+        render_final(ss)

@@ -33,7 +33,7 @@ def encode_plan(plan: dict[str, object], base_url: str, *, answer: bool = False)
             params[key] = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     for key in (
         "hours", "date", "time", "reservation", "partner_email", "sender_email",
-        "budget", "mobility", "allergies", "activity_custom", "lang", "uid",
+        "budget", "mobility", "allergies", "activity_custom", "uid",
         "flexible", "reminder", "when",
     ):
         value = plan.get(key)
@@ -56,7 +56,7 @@ def decode_plan(params) -> dict[str, object]:
         for key in ("from", "to", "area", "tz", "activity", "cuisine", "restaurant",
                     "address", "maplink", "rain_backup", "search_area", "date", "time", "reservation", "partner_email",
                     "sender_email", "budget", "mobility", "allergies", "activity_custom",
-                    "lang", "uid", "flexible", "reminder", "when"):
+                    "uid", "flexible", "reminder", "when"):
             raw = params.get(key)
             if raw is not None:
                 values[key] = _cap(str(raw))

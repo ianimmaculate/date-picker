@@ -30,3 +30,10 @@ def test_flexible_invites_preserve_empty_and_offered_time_choices():
     labels, choices = _time_choices(offered_invite, date(2026, 12, 24), "Berlin")
     assert labels == ["19:00"]
     assert choices == {"19:00": time(19)}
+
+
+def test_christmas_market_note_after_closing_is_accurate():
+    valid, reason = activity_season("🎄 Christmas market stroll", date(2026, 12, 26))
+    assert not valid
+    assert "next winter" in reason
+    assert "back in winter" not in reason
