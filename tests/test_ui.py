@@ -6,9 +6,10 @@ from streamlit.testing.v1 import AppTest
 
 def test_time_stage_renders_duration_slider_without_widget_state_error():
     app_path = Path(__file__).resolve().parents[1] / "app.py"
-    app = AppTest.from_file(str(app_path), default_timeout=15)
+    app = AppTest.from_file(str(app_path), default_timeout=15).run()
     app.session_state["lang"] = "de"
     app.run()
+
     assert app.session_state["lang"] == "en"
 
     app.session_state["stage"] = 2
