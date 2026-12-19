@@ -4,6 +4,11 @@ A Streamlit app that asks someone on a date (the "No" button runs away), then pl
 date → time → activity → restaurant → save an `.ics` / add to Google Calendar / send by email.
 Cat memes are loaded live from [cataas.com](https://cataas.com).
 
+On the restaurant step, enter an area and choose rating/price preferences to open a matching
+Google Maps search. This uses a Maps search link rather than the Places API, so rating and price
+preferences are suggestions in the search query, not guaranteed strict filters. On the final
+step, copy the generated planning prompt into Muse to get an improved itinerary.
+
 ## Run locally
 
 ```bash

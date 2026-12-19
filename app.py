@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Date? 🐾", page_icon="🐱", layout="centered")
+st.set_page_config(page_title="Date? 🐾", page_icon="🐱", layout="wide")
 
 # ───────────────────────── Palette & styling ─────────────────────────
 # Blush #FFE3EC · Strawberry #FF5C8A · Tuxedo #2B2233 · Lilac #CDB4FF
@@ -40,10 +40,12 @@ html, body, .stApp, [class*="st-"], button, input, textarea {
     color: #2B2233;
 }
 header[data-testid="stHeader"] { background: transparent; }
-.block-container { max-width: 680px; padding-top: 2.2rem; }
+.block-container {
+    max-width: 1120px; padding: 1.6rem clamp(.8rem, 4vw, 2.5rem) 0;
+}
 
 h1.big {
-    font-size: 2.6rem; line-height: 1.1; text-align: center;
+    font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; text-align: center;
     color: #2B2233; margin: .2rem 0 .4rem; font-weight: 700;
 }
 .sub {
@@ -56,6 +58,7 @@ h1.big {
 .stMarkdown img {
     border-radius: 22px; border: 5px solid #fff;
     box-shadow: 0 8px 0 #2B22331a; margin: .4rem 0 1rem;
+    max-width: 100%; height: auto;
 }
 
 /* buttons */
@@ -81,6 +84,8 @@ h1.big {
     border-radius: 16px;
 }
 div[data-baseweb="select"] > div { border-radius: 16px; }
+div[data-baseweb="popover"] { z-index: 10000; }
+div[data-baseweb="popover"] [role="option"] { white-space: normal; }
 
 .card {
     background: #fff; border: 3px solid #2B2233; border-radius: 26px;
@@ -89,6 +94,56 @@ div[data-baseweb="select"] > div { border-radius: 16px; }
 .card .row { display: flex; gap: .8rem; padding: .35rem 0; font-size: 1.1rem; }
 .card .row .k { min-width: 2rem; text-align: center; }
 .card .row .v b { color: #FF5C8A; }
+
+.pixel-cat-scene {
+    height: 68px; max-width: 1120px; margin: .7rem auto 0;
+    position: relative; overflow: hidden; pointer-events: none;
+}
+.pixel-cat {
+    --cat-color: #2B2233;
+    position: absolute; width: 6px; height: 6px; bottom: 12px;
+    background: var(--cat-color); image-rendering: pixelated;
+    box-shadow:
+        6px 0 var(--cat-color), 30px 0 var(--cat-color),
+        0 6px var(--cat-color), 6px 6px var(--cat-color), 12px 6px var(--cat-color),
+        24px 6px var(--cat-color), 30px 6px var(--cat-color), 36px 6px var(--cat-color),
+        0 12px var(--cat-color), 6px 12px var(--cat-color), 12px 12px var(--cat-color),
+        18px 12px var(--cat-color), 24px 12px var(--cat-color), 30px 12px var(--cat-color),
+        36px 12px var(--cat-color),
+        0 18px var(--cat-color), 6px 18px var(--cat-color), 12px 18px var(--cat-color),
+        18px 18px var(--cat-color), 24px 18px var(--cat-color), 30px 18px var(--cat-color),
+        36px 18px var(--cat-color),
+        6px 24px var(--cat-color), 12px 24px var(--cat-color), 18px 24px var(--cat-color),
+        24px 24px var(--cat-color), 30px 24px var(--cat-color), 36px 24px var(--cat-color),
+        42px 24px var(--cat-color), 48px 24px var(--cat-color),
+        6px 30px var(--cat-color), 12px 30px var(--cat-color), 18px 30px var(--cat-color),
+        24px 30px var(--cat-color), 30px 30px var(--cat-color), 36px 30px var(--cat-color),
+        6px 36px var(--cat-color), 12px 36px var(--cat-color),
+        24px 36px var(--cat-color), 30px 36px var(--cat-color);
+}
+.pixel-cat::after {
+    content: ""; position: absolute; left: 12px; top: 13px;
+    width: 3px; height: 3px; background: #FF5C8A;
+    box-shadow: 12px 0 #FF5C8A;
+}
+.pixel-cat--lilac { --cat-color: #8C68C9; left: 12%; transform: scale(.8); }
+.pixel-cat--mint { --cat-color: #4C9A88; right: 12%; transform: scale(.8); }
+.pixel-cat--walker { left: -60px; animation: cat-walk 24s linear infinite; }
+@keyframes cat-walk {
+    0% { left: -60px; transform: scaleX(1); }
+    49% { left: calc(100% + 60px); transform: scaleX(1); }
+    50% { left: calc(100% + 60px); transform: scaleX(-1); }
+    99% { left: -60px; transform: scaleX(-1); }
+    100% { left: -60px; transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pixel-cat--walker { left: 50%; animation: none; }
+}
+@media (max-width: 700px) {
+    .pixel-cat-scene { height: 54px; }
+    .pixel-cat--lilac { left: 4%; }
+    .pixel-cat--mint { right: 4%; }
+}
 </style>
 """,
     unsafe_allow_html=True,
@@ -103,7 +158,9 @@ ss.setdefault("celebrated", False)
 # Keep widget values alive while the user navigates between steps
 # (Streamlit drops the state of widgets that are not rendered on a run).
 for _k in ("date_input", "time_choice", "custom_time", "activity_choice", "activity_custom",
-           "cuisine_choice", "restaurant_name", "restaurant_addr", "reserved_cb",
+           "time_zone_picker", "cuisine_choice", "restaurant_search_area",
+           "restaurant_min_rating", "restaurant_price_levels", "restaurant_name",
+           "restaurant_addr", "reserved_cb",
            "partner_name", "partner_email"):
     if _k in ss:
         ss[_k] = ss[_k]
@@ -203,6 +260,57 @@ def google_cal_url(title, start_utc, end_utc, location, description):
         "https://calendar.google.com/calendar/render?action=TEMPLATE"
         f"&text={quote(title)}&dates={start_utc.strftime(fmt)}/{end_utc.strftime(fmt)}"
         f"&details={quote(description)}&location={quote(location)}"
+    )
+
+
+def google_maps_restaurant_url(
+    cuisine: str, search_area: str, min_rating: str, price_levels: list[str]
+) -> str:
+    """Build a Google Maps search using the selected location and restaurant preferences."""
+    cuisine_name = cuisine.split(" ", 1)[-1]
+    query = [f"{cuisine_name} restaurants" if cuisine_name != "Cook at home" else "restaurants"]
+    query.append(f"near {search_area}")
+    if min_rating != "Any":
+        query.append(f"rated {min_rating} stars or higher")
+    if price_levels:
+        query.append(f"price level {' or '.join(price_levels)}")
+    return f"https://www.google.com/maps/search/?api=1&query={quote(' '.join(query))}"
+
+
+def muse_planning_prompt(
+    partner: str,
+    start_local: datetime,
+    hours: float,
+    activity: str,
+    cuisine: str,
+    restaurant: str,
+    address: str,
+    reserved: bool,
+    search_area: str,
+    min_rating: str,
+    price_levels: list[str],
+) -> str:
+    """Format the date details as a prompt the user can copy into Muse."""
+    place = restaurant or "Not chosen yet"
+    location = address or "Not specified"
+    price_preference = ", ".join(price_levels) if price_levels else "No price preference"
+    return (
+        "Help me improve the plan for this date. Keep the people and preferences below in mind, "
+        "suggest practical improvements, and don't claim live availability.\n\n"
+        f"Guest: {partner or 'not specified'}\n"
+        f"Date and local start time: {start_local.strftime('%A, %d %B %Y at %H:%M %Z')}\n"
+        f"Duration: {hours:g} hours\n"
+        f"Activity: {activity}\n"
+        f"Food preference: {cuisine}\n"
+        f"Restaurant: {place}\n"
+        f"Restaurant address: {location}\n"
+        f"Restaurant search area: {search_area or 'not specified'}\n"
+        f"Minimum restaurant rating preference: {min_rating}\n"
+        f"Restaurant price preference: {price_preference}\n"
+        f"Reservation planned: {'yes' if reserved else 'no'}\n\n"
+        "Please return one recommended itinerary with sensible timing and logistics, plus two "
+        "alternatives. Call out any assumptions and include a simple backup if the restaurant "
+        "or activity is unavailable."
     )
 
 
@@ -339,8 +447,13 @@ elif ss.stage == 2:
         preset = st.time_input("Start time", value=time(19, 0), step=900, key="custom_time")
     ss.start_time = preset
     ss.hours = st.slider("How long? (hours)", 1.0, 8.0, ss.get("hours", 3.0), 0.5)
-    with st.expander("Time zone"):
-        ss.tz = st.selectbox("Time zone", ZONES, index=ZONES.index(ss.get("tz", "Europe/Berlin")))
+    ss.tz = st.selectbox(
+        "Time zone",
+        ZONES,
+        index=ZONES.index(ss.get("tz", "Europe/Berlin")),
+        key="time_zone_picker",
+        help="The date and start time in the final plan use this time zone.",
+    )
     nav(1, 3)
 
 # ═════════════════════════ STAGE 3 — activity ═════════════════════════
@@ -364,6 +477,35 @@ elif ss.stage == 4:
     meme("snacks. important.")
 
     ss.cuisine = st.radio("Craving", CUISINES, key="cuisine_choice")
+    ss.search_area = st.text_input(
+        "Search restaurants near",
+        placeholder="Address, neighborhood, or city",
+        key="restaurant_search_area",
+    ).strip()
+    f1, f2 = st.columns(2)
+    with f1:
+        ss.min_rating = st.selectbox(
+            "Minimum rating", ["Any", "3.5+", "4.0+", "4.5+"], key="restaurant_min_rating"
+        )
+    with f2:
+        ss.price_levels = st.multiselect(
+            "Price levels", ["$", "$$", "$$$", "$$$$"], key="restaurant_price_levels"
+        )
+    if ss.search_area:
+        st.link_button(
+            "🗺️ Find matching restaurants on Google Maps",
+            google_maps_restaurant_url(
+                ss.cuisine, ss.search_area, ss.min_rating, ss.price_levels
+            ),
+            **STRETCH,
+        )
+        st.caption(
+            "Maps opens a search for this cuisine and location with your rating and price "
+            "preferences in the query. Google may treat those preferences as suggestions, "
+            "not strict filters."
+        )
+    else:
+        st.caption("Add a search area to get a Google Maps restaurant search.")
     ss.restaurant = st.text_input("Restaurant name", placeholder="Leave empty if we'll decide later",
                                   key="restaurant_name").strip()
     ss.address = st.text_input("Address (optional)", placeholder="Street, city — shows up on the map link",
@@ -424,6 +566,25 @@ else:
     st.link_button("💌 Send the plan by email", mailto, **STRETCH)
     st.caption("Email apps can't attach files automatically — download the .ics above and attach it to the message.")
 
+    st.subheader("Want Muse to refine the plan?")
+    st.caption("Copy this planning prompt and paste it into Muse.")
+    st.code(
+        muse_planning_prompt(
+            partner,
+            start_local,
+            ss.hours,
+            ss.activity,
+            ss.cuisine,
+            ss.restaurant,
+            ss.address,
+            ss.reserved,
+            ss.get("search_area", ""),
+            ss.get("min_rating", "Any"),
+            ss.get("price_levels", []),
+        ),
+        language="text",
+    )
+
     g1, g2 = st.columns(2)
     with g1:
         meme("can't wait", 320)
@@ -436,3 +597,14 @@ else:
         for k in list(ss.keys()):
             del ss[k]
         st.rerun()
+
+st.markdown(
+    """
+<div class="pixel-cat-scene" aria-hidden="true">
+  <span class="pixel-cat pixel-cat--lilac"></span>
+  <span class="pixel-cat pixel-cat--walker"></span>
+  <span class="pixel-cat pixel-cat--mint"></span>
+</div>
+""",
+    unsafe_allow_html=True,
+)
