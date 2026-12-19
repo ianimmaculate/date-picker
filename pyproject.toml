@@ -8,3 +8,5 @@ target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
+# Long bilingual UI strings, inline SVG and CSS make a line-length cap impractical
+ignore = ["E501"]

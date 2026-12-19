@@ -38,8 +38,10 @@ INDOOR_ACTIVITIES = [
 def activity_season(activity: str, day: date) -> tuple[bool, str]:
     label = activity.lower()
     if "christmas market" in label:
-        valid = date(day.year, 11, 20) <= day <= date(day.year, 12, 23)
-        return valid, "back in winter ❄️"
+        if day > date(day.year, 12, 23):
+            return False, "markets have closed for this year, see you next winter ❄️"
+        valid = date(day.year, 11, 20) <= day
+        return valid, "markets open around 20 November ❄️"
     if "ice skating" in label:
         return day.month in {10, 11, 12, 1, 2, 3}, "back in skating season ⛸️"
     if "picnic" in label:

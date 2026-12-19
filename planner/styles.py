@@ -84,4 +84,9 @@ div[data-baseweb="popover"] [role="option"] { white-space: normal; }
 @media (prefers-reduced-motion: reduce) { .pixel-cat--walker { left: 50%; animation: none; } }
 @media (max-width: 700px) { .pixel-cat-scene { height: 54px; }
  .pixel-cat--lilac { left: 4%; } .pixel-cat--mint { right: 4%; } }
+@media (max-width: 600px) {
+ .cartoon-cat-bubble { position: static; max-width: none; margin: .6rem .7rem 0; }
+ .cartoon-cat-card { --cat-fur: #8C68C9; }
+ .cartoon-cat-card.cat-tuxedo { --cat-fur: #8C68C9; --cat-light: #FFF8EE; }
+}
 """
