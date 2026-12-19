@@ -299,9 +299,9 @@ def render_final(ss, lang: str) -> None:
             key="reservation_reminder",
         )
         st.code(
-            f"Guten Tag, ich möchte für den {format_local_date(start_local, 'de')} "
-            f"um {start_local:%H:%M} Uhr einen Tisch für 2 Personen reservieren. "
-            f"Der Name ist {sender_name or partner or '[Name]'}.",
+            f"Hello, I would like to reserve a table for 2 on "
+            f"{format_local_date(start_local, 'en')} at {start_local:%H:%M}. "
+            f"The name is {sender_name or partner or '[Name]'}.",
             language="text",
         )
         st.caption(_text("Download the calendar file again after changing the reminder.", "Lade die Kalenderdatei nach Änderung der Erinnerung erneut herunter.", lang))
@@ -313,14 +313,7 @@ def render_final(ss, lang: str) -> None:
         )
 
     st.subheader(_text("Share on WhatsApp", "Per WhatsApp teilen", lang))
-    message_lang = st.radio(
-        _text("Message language", "Nachrichtensprache", lang),
-        ["English", "Deutsch"],
-        index=0 if lang == "en" else 1,
-        horizontal=True,
-        key="whatsapp_language",
-    )
-    msg_lang = "de" if message_lang == "Deutsch" else "en"
+    msg_lang = "en"
     maps_for_message = map_link or (
         google_maps_restaurant_url(
             ss.cuisine,

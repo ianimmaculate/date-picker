@@ -80,11 +80,6 @@ def _apply_query_state(ss) -> None:
         return
     raw = decode_plan(st.query_params)
     ss.query_applied = True
-    requested_lang = str(st.query_params.get("lang", raw.get("lang", "")))
-    if requested_lang in {"de", "en"}:
-        ss.lang = requested_lang
-    else:
-        ss.lang = "de" if ss.get("tz", TIMEZONE_DEFAULT) == TIMEZONE_DEFAULT else "en"
     if not raw:
         ss.mode = "create"
         return
@@ -494,7 +489,7 @@ def _render_time(ss, lang: str) -> None:
             key="custom_time",
         )
     ss.start_time = preset
-    ss.duration_hours = st.slider(
+    st.slider(
         _t("Duration (hours)", "Dauer (Stunden)", lang),
         1.0,
         8.0,
@@ -779,19 +774,12 @@ def run() -> None:
         ss.reservation_migrated = True
     ss.setdefault("reservation_status", "none")
     _apply_query_state(ss)
-    ss.setdefault("lang", "de" if ss.tz == TIMEZONE_DEFAULT else "en")
+    ss.lang = "en"
     _guard_state(ss)
     if "stage" not in ss:
         ss.stage = 0
 
-    st.selectbox(
-        "Language / Sprache",
-        ["English", "Deutsch"],
-        index=0 if ss.lang == "en" else 1,
-        key="language_select",
-        on_change=lambda: setattr(ss, "lang", "en" if ss.language_select == "English" else "de"),
-    )
-    lang = ss.lang
+    lang = "en"
     if st.query_params.get("declined") == "1":
         _decline_screen(ss, lang)
         return
