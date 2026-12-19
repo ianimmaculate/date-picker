@@ -503,7 +503,7 @@ def _render_time(ss) -> None:
         8.0,
         float(ss.get("duration_hours", 3.0)),
         0.5,
-        key="duration_hours_input",
+        key="ui_duration_hours",
     )
     naive_start = datetime.combine(plan_date, ss.start_time)
     kind = local_time_kind(naive_start, zone)
@@ -577,7 +577,7 @@ def _render_activity(ss) -> None:
         ss.activity_custom = st.text_input(
             "Your idea",
             value=ss.get("activity_custom", ""),
-            key="activity_custom_input",
+            key="ui_activity_custom",
             max_chars=200,
         ).strip()
         ss.activity = ss.activity_custom or "Surprise activity"
@@ -618,13 +618,13 @@ def _render_food(ss) -> None:
         ss.shopping_list = st.text_area(
             "Shopping list / who cooks",
             value=ss.get("shopping_list", ""),
-            key="shopping_list_input",
+            key="ui_shopping_list",
             max_chars=500,
         )
         ss.address = st.text_input(
             "Location (default: at home)",
             value=ss.get("address", "At home"),
-            key="restaurant_addr",
+            key="ui_restaurant_address",
             max_chars=200,
         ).strip()
         ss.restaurant = ""
@@ -637,55 +637,55 @@ def _render_food(ss) -> None:
             "Search restaurants near",
             placeholder="Address, neighborhood, or city",
             value=ss.get("search_area", ""),
-            key="restaurant_search_area",
+            key="ui_restaurant_search_area",
             max_chars=200,
         ).strip()
         ss.budget = st.select_slider(
             "Budget per person",
             options=["€", "€€", "€€€"],
             value=ss.get("budget", "€€"),
-            key="budget_input",
+            key="ui_budget",
         )
         ss.dietary = st.multiselect(
             "Dietary needs",
             ["vegetarian", "vegan", "halal", "gluten-free"],
             default=ss.get("dietary", []),
-            key="dietary_input",
+            key="ui_dietary",
         )
         ss.allergies = st.text_input(
             "Allergies (optional)",
             value=ss.get("allergies", ""),
-            key="allergies_input",
+            key="ui_allergies",
             max_chars=200,
         ).strip()
         ss.mobility = st.text_input(
             "Mobility / travel note",
             value=ss.get("mobility", ""),
-            key="mobility_input",
+            key="ui_mobility",
             max_chars=200,
         ).strip()
         ss.min_rating = st.selectbox(
             "Minimum rating (suggestion)",
             ["Any", "3.5+", "4.0+", "4.5+"],
-            key="restaurant_min_rating",
+            key="ui_min_rating",
         )
         ss.map_link = st.text_input(
             "Google Maps link (optional)",
             value=ss.get("map_link", ""),
-            key="map_link_input",
+            key="ui_map_link",
             max_chars=500,
         ).strip()
         ss.restaurant = st.text_input(
             "Restaurant name",
             placeholder="Leave empty if we'll decide later",
             value=ss.get("restaurant", ""),
-            key="restaurant_name",
+            key="ui_restaurant_name",
             max_chars=200,
         ).strip()
         ss.address = st.text_input(
             "Address (optional)",
             value=ss.get("address", ""),
-            key="restaurant_addr",
+            key="ui_restaurant_address",
             max_chars=200,
         ).strip()
         if "reserved_cb" in ss and "reservation_migrated" not in ss:
@@ -700,7 +700,7 @@ def _render_food(ss) -> None:
                 "booked": "Table already reserved ✅",
             }[value],
             index=["none", "planned", "booked"].index(ss.get("reservation_status", "none")),
-            key="reservation_status_input",
+            key="ui_reservation_status",
         )
         if ss.search_area:
             link = google_maps_restaurant_url(
@@ -730,7 +730,7 @@ def _render_food(ss) -> None:
             ss.rain_backup = st.selectbox(
                 "Rain backup (indoor)",
                 [""] + INDOOR_ACTIVITIES,
-                key="rain_backup_input",
+                key="ui_rain_backup",
             )
         else:
             ss.rain_backup = ""

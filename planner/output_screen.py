@@ -114,19 +114,19 @@ def render_final(ss) -> None:
         my_name_default = str(invite.get("to", "")) or my_name_default
         my_email_default = str(invite.get("partner_email", "")) or my_email_default
     c1, c2 = st.columns(2)
-    ss.setdefault("summary_partner_name", name_default)
-    ss.setdefault("summary_partner_email", email_default)
-    ss.setdefault("summary_sender_name", my_name_default)
-    ss.setdefault("summary_sender_email", my_email_default)
-    partner = c1.text_input(partner_label, key="summary_partner_name").strip()
-    email = c2.text_input(email_label, key="summary_partner_email").strip()
+    ss.setdefault("ui_summary_partner_name", name_default)
+    ss.setdefault("ui_summary_partner_email", email_default)
+    ss.setdefault("ui_summary_sender_name", my_name_default)
+    ss.setdefault("ui_summary_sender_email", my_email_default)
+    partner = c1.text_input(partner_label, key="ui_summary_partner_name").strip()
+    email = c2.text_input(email_label, key="ui_summary_partner_email").strip()
     sender_name = st.text_input(
         "Your name (optional)",
-        key="summary_sender_name",
+        key="ui_summary_sender_name",
     ).strip()
     sender_email = st.text_input(
         "Your email (optional, for calendar invitations)",
-        key="summary_sender_email",
+        key="ui_summary_sender_email",
     ).strip()
     ss.partner_name = partner
     ss.partner_email = email

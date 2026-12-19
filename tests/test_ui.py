@@ -21,5 +21,6 @@ def test_time_stage_renders_duration_slider_without_widget_state_error():
     assert not app.exception
     assert len(app.slider) == 1
     assert app.slider[0].value == 3.0
+    assert app.session_state["ui_duration_hours"] == 3.0
     assert app.session_state["lang"] == "en"
     assert not any("Deutsch" in selectbox.label for selectbox in app.selectbox)

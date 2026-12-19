@@ -37,6 +37,10 @@ def test_full_flow_has_no_exceptions():
     for _ in range(4):  # date, time, activity, food -> summary
         at = click_next(at)
         assert not at.exception, at.exception[0].value
+        if at.session_state.stage == 4:
+            assert at.select_slider(key="ui_budget")
+            assert at.text_input(key="ui_allergies")
+    assert at.text_input(key="ui_summary_partner_email")
     assert any("It’s a date" in m.value for m in at.markdown)
 
 
@@ -76,8 +80,8 @@ def test_fixed_invite_goes_straight_to_summary():
     at = new_app(**invite_params())
     at.button(key="yes_btn").click().run()
     assert not at.exception
-    assert at.text_input(key="summary_sender_name").value == "Sam"  # recipient's own name
-    assert at.text_input(key="summary_partner_name").value == "Ian"
+    assert at.text_input(key="ui_summary_sender_name").value == "Sam"  # recipient's own name
+    assert at.text_input(key="ui_summary_partner_name").value == "Ian"
 
 
 def test_answer_link_names_are_not_swapped():
@@ -89,10 +93,10 @@ def test_answer_link_names_are_not_swapped():
         "sender_email": "sam@example.com", "partner_email": "ian@example.com",
     })
     assert not at.exception
-    assert at.text_input(key="summary_partner_name").value == "Sam"
-    assert at.text_input(key="summary_sender_name").value == "Ian"
-    assert at.text_input(key="summary_partner_email").value == "sam@example.com"
-    assert at.text_input(key="summary_sender_email").value == "ian@example.com"
+    assert at.text_input(key="ui_summary_partner_name").value == "Sam"
+    assert at.text_input(key="ui_summary_sender_name").value == "Ian"
+    assert at.text_input(key="ui_summary_partner_email").value == "sam@example.com"
+    assert at.text_input(key="ui_summary_sender_email").value == "ian@example.com"
 
 
 def test_cook_at_home_forgets_restaurant_search():
@@ -101,7 +105,7 @@ def test_cook_at_home_forgets_restaurant_search():
     for _ in range(3):
         at = click_next(at)
     assert at.session_state.stage == 4
-    at.text_input(key="restaurant_search_area").set_value("Munich").run()
+    at.text_input(key="ui_restaurant_search_area").set_value("Munich").run()
     assert at.session_state.search_area == "Munich"
     at.radio(key="cuisine_choice").set_value("🏠 Cook at home").run()
     assert not at.exception
