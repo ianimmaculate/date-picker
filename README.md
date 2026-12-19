@@ -10,6 +10,12 @@ Google Maps search. This uses a Maps search link rather than the Places API, so 
 preferences are suggestions in the search query, not guaranteed strict filters. On the final
 step, copy the generated planning prompt into Muse to get an improved itinerary.
 
+The final step can also create a fixed invite or a flexible invite with dates, times, activities,
+and food options for the recipient to choose from. Invite links are readable, versioned URLs and
+include the selected plan details; they are not encrypted or access-controlled. Depending on the
+chosen fields, they may contain names, email addresses, dietary needs, and other personal notes.
+Share them only with the intended recipient. Anyone with the URL can view its contents.
+
 ## Run locally
 
 ```bash
